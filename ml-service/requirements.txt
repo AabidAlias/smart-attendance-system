@@ -1,0 +1,12 @@
+# Smart Attendance System - Python ML Service
+# NO dlib. NO cmake. NO compilation.
+# Installs on Windows with a single command:
+#
+#   pip install deepface opencv-python requests numpy python-dotenv tf-keras
+
+deepface>=0.0.93
+opencv-python>=4.9.0.80
+requests>=2.31.0
+numpy>=1.26.4
+python-dotenv>=1.0.0
+tf-keras>=2.16.0
