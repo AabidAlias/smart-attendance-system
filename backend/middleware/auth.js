@@ -24,3 +24,4 @@ const authMiddleware = (req, res, next) => {
 };
 
 module.exports = authMiddleware;
+module.exports.protect = authMiddleware; // ← allows { protect } destructuring in rAnalyticsRoutes

@@ -1,0 +1,335 @@
+---
+title: "`r params$title`"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  pdf_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    fig_width: 7
+    fig_height: 4
+    latex_engine: xelatex
+geometry: margin=1in
+params:
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  title: "Attendance Report"
+header-includes:
+  - \usepackage{xcolor}
+  - \usepackage{fancyhdr}
+  - \definecolor{accent}{RGB}{99, 102, 241}
+  - \pagestyle{fancy}
+  - \fancyhead[L]{\textcolor{accent}{\textbf{AttendAI}}}
+  - \fancyhead[R]{\textit{Smart Attendance System}}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo    = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.align = "center"
+)
+
+# Load libraries
+library(ggplot2)
+library(dplyr)
+library(lubridate)
+library(scales)
+library(knitr)
+library(kableExtra)
+library(gridExtra)
+library(RColorBrewer)
+library(reshape2)
+
+# Source DB helper (adjust path if running standalone)
+source(file.path(dirname(knitr::current_input(dir = TRUE)), "../db_helper.R"))
+
+# Fetch data
+att      <- get_attendance(start_date = params$start_date, end_date = params$end_date)
+students <- get_students()
+daily    <- get_daily_counts(start_date = params$start_date, end_date = params$end_date)
+dept_df  <- get_department_stats(start_date = params$start_date, end_date = params$end_date)
+summary  <- get_student_summary(start_date = params$start_date, end_date = params$end_date)
+
+# Color palette
+ACCENT   <- "#6366f1"
+GREEN    <- "#10b981"
+AMBER    <- "#f59e0b"
+RED      <- "#f43f5e"
+PALETTE  <- c("#6366f1","#10b981","#f59e0b","#f43f5e","#8b5cf6","#06b6d4","#ec4899")
+
+# Custom ggplot theme
+theme_attend <- function() {
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title      = element_text(face = "bold", color = "#1e293b", size = 13),
+    plot.subtitle   = element_text(color = "#64748b", size = 10),
+    axis.title      = element_text(color = "#475569", size = 9),
+    axis.text       = element_text(color = "#64748b", size = 8),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(color = "#f1f5f9"),
+    plot.margin     = margin(10, 10, 10, 10)
+  )
+}
+```
+
+---
+
+**Report Period:** `r params$start_date` to `r params$end_date`
+**Generated:** `r format(Sys.time(), "%B %d, %Y at %I:%M %p")`
+
+---
+
+# Executive Summary
+
+```{r summary-stats}
+total_records  <- nrow(att)
+total_students <- nrow(students)
+unique_present <- n_distinct(att$student_id)
+avg_daily      <- if (nrow(daily) > 0) round(mean(daily$count), 1) else 0
+top_dept       <- if (nrow(dept_df) > 0) dept_df$department[1] else "N/A"
+```
+
+```{r summary-table}
+summary_data <- data.frame(
+  Metric = c(
+    "Total Registered Students",
+    "Students Present (Period)",
+    "Total Attendance Records",
+    "Average Daily Attendance",
+    "Top Department",
+    "Report Period (Days)"
+  ),
+  Value = c(
+    total_students,
+    unique_present,
+    total_records,
+    avg_daily,
+    top_dept,
+    as.numeric(as.Date(params$end_date) - as.Date(params$start_date))
+  )
+)
+
+kable(summary_data, col.names = c("Metric", "Value"), booktabs = TRUE, align = c("l","r")) %>%
+  kable_styling(latex_options = c("striped","hold_position"), stripe_color = "#f8fafc") %>%
+  row_spec(0, bold = TRUE, color = "#6366f1")
+```
+
+---
+
+# Daily Attendance Trend
+
+```{r daily-chart, fig.height=3.5}
+if (nrow(daily) > 0) {
+  ggplot(daily, aes(x = date, y = count)) +
+    geom_area(fill = ACCENT, alpha = 0.15) +
+    geom_line(color = ACCENT, linewidth = 1.2) +
+    geom_point(color = ACCENT, size = 2, fill = "white", shape = 21, stroke = 1.5) +
+    geom_smooth(method = "loess", se = FALSE, color = GREEN,
+                linewidth = 0.8, linetype = "dashed") +
+    scale_x_date(date_labels = "%b %d", date_breaks = "1 week") +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+    labs(
+      title    = "Daily Attendance Over Time",
+      subtitle = "Dashed green line = smoothed trend",
+      x        = "Date",
+      y        = "Students Present"
+    ) +
+    theme_attend()
+} else {
+  plot.new(); text(0.5, 0.5, "No data available", cex = 1.2, col = "gray")
+}
+```
+
+---
+
+# Department Analysis
+
+```{r dept-charts, fig.height=3.5}
+if (nrow(dept_df) > 0) {
+  p1 <- ggplot(dept_df, aes(x = reorder(department, total), y = total, fill = department)) +
+    geom_col(show.legend = FALSE, width = 0.7) +
+    scale_fill_manual(values = PALETTE) +
+    coord_flip() +
+    labs(title = "Total Attendance by Department", x = NULL, y = "Records") +
+    theme_attend()
+
+  p2 <- ggplot(dept_df, aes(x = "", y = total, fill = department)) +
+    geom_col(width = 1, color = "white", linewidth = 0.5) +
+    coord_polar("y") +
+    scale_fill_manual(values = PALETTE) +
+    labs(title = "Department Share", fill = "Dept") +
+    theme_void() +
+    theme(
+      plot.title  = element_text(face = "bold", hjust = 0.5, size = 11),
+      legend.text = element_text(size = 8)
+    )
+
+  grid.arrange(p1, p2, ncol = 2)
+} else {
+  cat("No department data available.")
+}
+```
+
+```{r dept-table}
+if (nrow(dept_df) > 0) {
+  dept_display <- dept_df %>%
+    mutate(share_pct = round(total / sum(total) * 100, 1)) %>%
+    select(Department = department, `Total Records` = total,
+           `Active Days` = unique_days, `Share (%)` = share_pct)
+
+  kable(dept_display, booktabs = TRUE, align = c("l","r","r","r")) %>%
+    kable_styling(latex_options = c("striped","hold_position"), stripe_color = "#f8fafc") %>%
+    row_spec(0, bold = TRUE, color = "#6366f1")
+}
+```
+
+---
+
+# Attendance Heatmap
+
+```{r heatmap, fig.height=5}
+if (nrow(att) > 0) {
+  # Top 15 students
+  top15 <- att %>%
+    group_by(student_id, name) %>%
+    summarise(total = n(), .groups = "drop") %>%
+    arrange(desc(total)) %>%
+    head(15)
+
+  att_top <- att %>%
+    filter(student_id %in% top15$student_id) %>%
+    mutate(week = floor_date(date, "week"))
+
+  heatmap_data <- att_top %>%
+    group_by(name, week) %>%
+    summarise(days = n(), .groups = "drop")
+
+  ggplot(heatmap_data, aes(x = week, y = reorder(name, days), fill = days)) +
+    geom_tile(color = "white", linewidth = 0.4) +
+    scale_fill_gradientn(
+      colors = c("#f8fafc", "#c7d2fe", ACCENT),
+      name   = "Days\nPresent"
+    ) +
+    scale_x_date(date_labels = "%b %d", date_breaks = "2 weeks") +
+    labs(
+      title    = "Student Attendance Heatmap (Top 15)",
+      subtitle = "Colour intensity = days present per week",
+      x        = "Week",
+      y        = NULL
+    ) +
+    theme_attend() +
+    theme(axis.text.y = element_text(size = 8))
+} else {
+  cat("No data for heatmap.")
+}
+```
+
+---
+
+# Student Performance
+
+## Top 10 Most Consistent Students
+
+```{r top-students}
+if (nrow(summary) > 0) {
+  top10 <- summary %>%
+    head(10) %>%
+    select(
+      `Student ID`   = student_id,
+      Name           = name,
+      Department     = department,
+      `Days Present` = total_present
+    )
+
+  kable(top10, booktabs = TRUE) %>%
+    kable_styling(latex_options = c("striped","hold_position"), stripe_color = "#f8fafc") %>%
+    row_spec(0, bold = TRUE, color = "#6366f1") %>%
+    row_spec(1, bold = TRUE, color = "#10b981")  # highlight top student
+}
+```
+
+## At-Risk Students (Below 75% Attendance)
+
+```{r at-risk}
+days_range <- as.numeric(as.Date(params$end_date) - as.Date(params$start_date))
+at_risk    <- get_at_risk_students(threshold_pct = 75, days = days_range)
+
+if (nrow(at_risk) > 0) {
+  risk_display <- at_risk %>%
+    select(
+      Name              = name,
+      Department        = department,
+      `Days Present`    = days_present,
+      `Attendance %`    = attendance_pct,
+      `Risk Level`      = risk_level
+    )
+
+  kable(risk_display, booktabs = TRUE) %>%
+    kable_styling(latex_options = c("striped","hold_position"), stripe_color = "#fff7ed") %>%
+    row_spec(0, bold = TRUE, color = "#f43f5e") %>%
+    column_spec(5, bold = TRUE,
+      color = ifelse(risk_display$`Risk Level` == "Critical", "#f43f5e", "#f59e0b"))
+} else {
+  cat("No at-risk students found. All students above 75% threshold.")
+}
+```
+
+---
+
+# Weekly Patterns
+
+```{r weekly-pattern, fig.height=3}
+if (nrow(att) > 0) {
+  att$weekday <- weekdays(att$date)
+  att$weekday <- factor(att$weekday,
+    levels = c("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"))
+
+  weekly <- att %>%
+    group_by(weekday) %>%
+    summarise(avg = n() / n_distinct(att$date[weekdays(att$date) == weekday[1]]),
+              .groups = "drop")
+
+  # Simpler approach
+  weekly2 <- att %>%
+    mutate(weekday = weekdays(date)) %>%
+    group_by(weekday, date) %>%
+    summarise(count = n(), .groups = "drop") %>%
+    group_by(weekday) %>%
+    summarise(avg_count = round(mean(count), 1), .groups = "drop") %>%
+    mutate(weekday = factor(weekday,
+      levels = c("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"))) %>%
+    filter(!is.na(weekday))
+
+  ggplot(weekly2, aes(x = weekday, y = avg_count, fill = avg_count)) +
+    geom_col(width = 0.65, show.legend = FALSE) +
+    scale_fill_gradient(low = "#c7d2fe", high = ACCENT) +
+    labs(
+      title = "Average Attendance by Day of Week",
+      x     = NULL,
+      y     = "Avg Students Present"
+    ) +
+    theme_attend()
+}
+```
+
+---
+
+# Summary & Recommendations
+
+```{r recommendations}
+overall_rate <- if (nrow(att) > 0 && nrow(students) > 0) {
+  days_count <- n_distinct(att$date)
+  round((nrow(att) / (nrow(students) * days_count)) * 100, 1)
+} else 0
+```
+
+- **Overall Attendance Rate:** `r overall_rate`%
+- **Recommendation:** `r if(overall_rate >= 80) "Attendance is healthy. Maintain current engagement." else if(overall_rate >= 65) "Attendance is moderate. Consider follow-up with absent students." else "Attendance is critically low. Immediate intervention required."`
+- **At-Risk Students:** `r if(exists("at_risk")) nrow(at_risk) else 0` students below 75% threshold require immediate attention
+- **Best Day:** `r if(nrow(att) > 0 && exists("weekly2") && nrow(weekly2) > 0) as.character(weekly2$weekday[which.max(weekly2$avg_count)]) else "N/A"`
+
+---
+
+*Report generated by AttendAI R Analytics Service · `r Sys.time()`*

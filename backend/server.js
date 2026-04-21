@@ -45,6 +45,17 @@ app.use('/api/auth', authRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/attendance', attendanceRoutes);
 
+
+
+//here i added for r analytics routes
+const rAnalyticsRoutes = require('./routes/rAnalyticsRoutes');
+
+app.use('/api/r', rAnalyticsRoutes);
+
+
+
+
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({

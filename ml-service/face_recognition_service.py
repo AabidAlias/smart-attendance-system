@@ -232,7 +232,8 @@ def camera_loop():
     global latest_frame
 
     log(f"📷 Opening webcam (index {CAMERA_INDEX})...")
-    cap = cv2.VideoCapture(CAMERA_INDEX)
+    # cap = cv2.VideoCapture(CAMERA_INDEX)
+    cap = cv2.VideoCapture("http://10.113.243.137:4747/video")
 
     if not cap.isOpened():
         log("❌ Could not open webcam — try CAMERA_INDEX=1 in .env")

@@ -7,6 +7,7 @@ import StudentsPage from './pages/StudentsPage'
 import AttendancePage from './pages/AttendancePage'
 import ReportsPage from './pages/ReportsPage'
 import AttendanceLivePage from './pages/AttendanceLivePage'
+import RAnalyticsPage from './pages/RAnalyticsPage'
 
 // Protected route wrapper
 const Protected = ({ children }) => {
@@ -36,6 +37,12 @@ export default function App() {
           <Route path="attendance" element={<AttendanceLivePage />} />
           <Route path="logs"       element={<AttendancePage />} />
           <Route path="reports"    element={<ReportsPage />} />
+
+
+          
+          <Route path="r-analytics" element={<RAnalyticsPage />} />
+
+
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>

@@ -97,6 +97,10 @@ pip install -r requirements.txt
 python face_recognition_service.py
 ```
 
+## to run r script
+Rscript plumber_api.R
+
+
 ---
 
 ## 🔧 Environment Variables

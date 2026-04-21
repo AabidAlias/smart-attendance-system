@@ -6,12 +6,19 @@ import {
   BarChart3, LogOut, Menu, X, Cpu, ChevronRight
 } from 'lucide-react'
 
+const RIcon = () => (
+  <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+  </svg>
+)
+
 const navItems = [
-  { to: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/students',   icon: Users,           label: 'Students' },
-  { to: '/attendance', icon: ScanFace,        label: 'Live Attendance' },
-  { to: '/logs',       icon: ClipboardList,   label: 'Attendance Logs' },
-  { to: '/reports',    icon: BarChart3,       label: 'Reports' },
+  { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/students',    icon: Users,            label: 'Students' },
+  { to: '/attendance',  icon: ScanFace,         label: 'Live Attendance' },
+  { to: '/logs',        icon: ClipboardList,    label: 'Attendance Logs' },
+  { to: '/reports',     icon: BarChart3,        label: 'Reports' },
+  { to: '/r-analytics', icon: RIcon,            label: 'R Analytics' },
 ]
 
 export default function Layout() {
@@ -36,7 +43,7 @@ export default function Layout() {
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 py-5 border-b" style={{ borderColor: 'var(--color-border)' }}>
           <div className="w-9 h-9 rounded-xl flex items-center justify-center ring-pulse"
-               style={{ background: 'rgba(37,162,107,0.15)', border: '1px solid rgba(37,162,107,0.3)' }}>
+            style={{ background: 'rgba(37,162,107,0.15)', border: '1px solid rgba(37,162,107,0.3)' }}>
             <Cpu size={18} className="text-primary-400" />
           </div>
           <div>
@@ -75,7 +82,7 @@ export default function Layout() {
         <div className="px-4 py-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
           <div className="flex items-center gap-3 mb-3 px-2">
             <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                 style={{ background: 'rgba(37,162,107,0.2)', color: '#48be87' }}>
+              style={{ background: 'rgba(37,162,107,0.2)', color: '#48be87' }}>
               {admin?.name?.[0]?.toUpperCase() || 'A'}
             </div>
             <div className="flex-1 min-w-0">
@@ -104,7 +111,7 @@ export default function Layout() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Topbar */}
         <header className="flex items-center gap-4 px-6 py-4 border-b lg:hidden"
-                style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
+          style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}>
           <button onClick={() => setSidebarOpen(true)} style={{ color: 'var(--color-muted)' }}>
             <Menu size={20} />
           </button>
